@@ -1,0 +1,1226 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Разбор Impact Wildcards</title>
+<meta name="description" content="Подсветка, поиск и разбор выражений ImpactWildcardProcessor для ComfyUI.">
+<script>
+(() => {
+  const key = 'impact-wildcard-theme';
+  const system = matchMedia('(prefers-color-scheme: dark)');
+  let preference = 'system';
+  try {
+    const saved = localStorage.getItem(key);
+    if (saved === 'light' || saved === 'dark') preference = saved;
+  } catch {}
+  const apply = () => {
+    document.documentElement.dataset.theme = preference === 'system' ? (system.matches ? 'dark' : 'light') : preference;
+  };
+  apply();
+  system.addEventListener('change', apply);
+  document.addEventListener('DOMContentLoaded', () => {
+    const select = document.getElementById('theme');
+    select.value = preference;
+    select.addEventListener('change', () => {
+      preference = select.value;
+      try {
+        if (preference === 'system') localStorage.removeItem(key);
+        else localStorage.setItem(key, preference);
+      } catch {}
+      apply();
+    });
+  });
+})();
+</script>
+<style>
+:root {
+  color-scheme: light;
+  font-family: system-ui, sans-serif;
+  color: var(--text);
+  background: var(--page);
+  --page: #f0eee7;
+  --paper: #fcfcf8;
+  --text: #202c29;
+  --muted: #52615b;
+  --border: #d7dad0;
+  --row-border: #eeefe9;
+  --input: #fff;
+  --detail: #f4f6ef;
+  --hover: #e8eee7;
+  --selected: #e8f2eb;
+  --active: #dcece3;
+  --active-text: #114f3f;
+  --primary: #145c49;
+  --primary-hover: #0e4939;
+  --primary-text: #fff;
+  --focus: #228769;
+  --notice: #923d24;
+  --badge-bg: #e4ede6;
+  --badge-text: #305146;
+  --group-bg: #f4e3ec;
+  --group-text: #65364c;
+  --option-bg: #f1e9d4;
+  --option-text: #68501e;
+  --issue-bg: #f4e6dc;
+  --issue-text: #873a20;
+  --editor-bg: #1d272c;
+  --gutter-bg: #202d32;
+  --legend-bg: #253338;
+  --code: 14px/24px ui-monospace, "DejaVu Sans Mono", Consolas, monospace;
+  --line: 24px;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #141b1d;
+  --paper: #1b2427;
+  --text: #e6eeeb;
+  --muted: #acbfba;
+  --border: #415153;
+  --row-border: #303e41;
+  --input: #151e20;
+  --detail: #202c2e;
+  --hover: #2a383a;
+  --selected: #283d3b;
+  --active: #2b473e;
+  --active-text: #c1eedd;
+  --primary: #9bddc4;
+  --primary-hover: #b6ecd7;
+  --primary-text: #142823;
+  --focus: #78cdb0;
+  --notice: #ffb29c;
+  --badge-bg: #2e443c;
+  --badge-text: #c4e8d9;
+  --group-bg: #452f43;
+  --group-text: #f1c0df;
+  --option-bg: #463c27;
+  --option-text: #f1d59d;
+  --issue-bg: #4a2f28;
+  --issue-text: #ffc1af;
+  --editor-bg: #111a1d;
+  --gutter-bg: #182327;
+  --legend-bg: #202d32;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+button:disabled { cursor: default; opacity: .46; }
+.shell { display: flex; flex-direction: column; height: 100dvh; max-width: 1800px; margin: auto; padding: 26px clamp(16px, 3vw, 46px); }
+.masthead, .actions, .summary, .panel-bar, .tabs, .panel-tools, .searchbox, .legend { display: flex; align-items: center; }
+.masthead { justify-content: space-between; gap: 16px; flex: none; flex-wrap: wrap; margin-bottom: 20px; }
+.brand { display: flex; align-items: center; gap: 13px; min-width: 0; }
+.brand > div:last-child { min-width: 0; overflow-wrap: anywhere; }
+.mark { display: grid; flex: 0 0 43px; height: 43px; place-items: center; border-radius: 12px; background: var(--primary); color: var(--primary-text); font: 700 20px ui-monospace, monospace; white-space: nowrap; }
+h1, h2, p { margin: 0; }
+h1 { font-size: clamp(24px, 3vw, 34px); font-weight: 720; letter-spacing: -.05em; line-height: 1.15; }
+.brand small { color: var(--muted); font: 12px ui-monospace, monospace; }
+.actions { gap: 8px; flex-wrap: wrap; }
+.theme-picker { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+.theme-picker select { cursor: pointer; color: var(--text); }
+.button { padding: 7px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--paper); color: inherit; font-size: 13px; font-weight: 600; }
+.button:hover { background: var(--hover); }
+.primary { color: var(--primary-text); border-color: var(--primary); background: var(--primary); }
+.primary:hover { background: var(--primary-hover); }
+.summary { gap: 10px 24px; flex: none; flex-wrap: wrap; min-height: 43px; margin-bottom: 12px; border-top: 1px solid var(--border); padding-top: 8px; font-size: 13px; color: var(--muted); }
+.summary strong { color: var(--text); font-variant-numeric: tabular-nums; }
+.summary .issues { margin-left: auto; }
+.summary .has-issues { color: var(--notice); }
+.workspace { display: grid; flex: 1; min-height: 470px; grid-template-columns: minmax(0, 1.55fr) minmax(340px, 1fr); gap: 14px; }
+.panel { overflow: hidden; min-width: 0; min-height: 0; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 14px; background: var(--paper); }
+.panel-bar { flex: none; min-height: 54px; padding: 0 15px; gap: 10px; justify-content: space-between; }
+.editor-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 10px; padding-block: 4px; }
+.editor-tools .button { padding: 4px 7px; }
+.editor-tools .button[aria-pressed="true"] { background: var(--active); color: var(--active-text); }
+#position { text-align: right; }
+h2 { font-size: 14px; font-weight: 720; }
+.panel-bar small, .hint, .position, .detail dt, .row-meta { color: var(--muted); font-size: 12px; }
+.editor { min-height: 0; flex: 1; position: relative; display: grid; grid-template: minmax(0, 1fr) / auto minmax(0, 1fr); background: var(--editor-bg); color: #e3ebe9; }
+.gutter, .editor-pane { min-width: 0; min-height: 0; position: relative; overflow: hidden; }
+.editor:focus-within { box-shadow: inset 0 0 0 2px #71bda7; }
+.gutter { min-width: 4ch; padding: 0 1ch; border-right: 1px solid #3c494d; background: var(--gutter-bg); color: #a7b6b8; white-space: pre; text-align: right; }
+.code { font: var(--code); letter-spacing: normal; font-variant-ligatures: none; tab-size: 4; }
+.numbers { position: relative; }
+.paint, #source { position: absolute; inset: 0; }
+.paint, .gutter { pointer-events: none; }
+.paint { overflow: hidden; }
+.code-line { position: absolute; white-space: pre; height: var(--line); }
+.wrapped-text { position: absolute; top: 0; width: 100%; padding: 14px; }
+.wrapped-text, #source[wrap="soft"] { white-space: pre-wrap; overflow-wrap: break-word; }
+#source[wrap="soft"] { overflow-x: hidden; }
+.gutter-index { position: absolute; right: 0; }
+#source { resize: none; display: block; width: 100%; height: 100%; margin: 0; padding: 14px 14px; border: 0; border-radius: 0; outline: 0; overflow: auto; background: transparent; color: transparent; caret-color: white; white-space: pre; scrollbar-color: #687b7f #263539; }
+#source.pending { color: #e3ebe9; }
+#source::placeholder { color: #b6c4c6; opacity: 1; }
+#source::selection { color: transparent; background: transparent; }
+#source:focus::selection { color: #fff; background: #395f81; }
+.editor:has(.pending) .paint { visibility: hidden; }
+.brace { color: #ff9aab; }
+.brace.alt { color: #a3adff; }
+.pipe, .range, .weight, .repeat { color: #ffd289; }
+.wild { color: #84e2bb; }
+.pattern, .escape { color: #8bd1ff; }
+.comment { color: #a7b6b8; }
+.invalid { color: #ff9aab; text-decoration: underline wavy #ff9aab; }
+.located { background: #537785; }
+::highlight(impact-brace) { color: #ff9aab; }
+::highlight(impact-brace-alt) { color: #a3adff; }
+::highlight(impact-modifier) { color: #ffd289; }
+::highlight(impact-wild) { color: #84e2bb; }
+::highlight(impact-pattern) { color: #8bd1ff; }
+::highlight(impact-comment) { color: #a7b6b8; }
+::highlight(impact-invalid) { color: #ff9aab; text-decoration: underline wavy #ff9aab; }
+::highlight(impact-located) { background: #537785; }
+.legend { flex-wrap: wrap; min-height: 42px; gap: 7px 15px; padding: 8px 13px; color: #c1cccd; background: var(--legend-bg); font-size: 11px; }
+.legend code { margin-right: 4px; font: 700 12px ui-monospace, monospace; }
+.tabs { flex: none; flex-wrap: wrap; align-content: center; border-bottom: 1px solid var(--border); padding: 5px 10px; gap: 4px; min-height: 54px; }
+.tab { padding: 9px 10px; border: 1px solid transparent; border-radius: 7px; color: var(--muted); background: transparent; font-size: 13px; font-weight: 630; }
+.tab[aria-pressed="true"] { background: var(--active); color: var(--active-text); }
+.tab:hover:not([aria-pressed="true"]) { background: var(--hover); }
+.tab sup { font-size: 10px; margin-left: 4px; }
+.panel-tools { flex: none; flex-wrap: wrap; min-height: 48px; gap: 6px; padding: 6px 11px; border-bottom: 1px solid var(--border); }
+.panel-tools[hidden] { display: none; }
+.panel-tools .button { padding: 5px 8px; }
+.searchbox { width: 100%; gap: 5px; }
+.searchbox input { width: 100%; min-width: 0; padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--input); color: inherit; }
+.searchbox .hint { white-space: nowrap; }
+.results { flex: 1; overflow: auto; min-height: 0; overscroll-behavior: contain; padding: 5px; }
+.empty { padding: 17px 10px; color: var(--muted); font-size: 13px; }
+.row { min-height: 36px; display: flex; align-items: stretch; margin-left: calc(var(--indent, 0) * 11px); border-bottom: 1px solid var(--row-border); }
+.row:hover, .row.selected { background: var(--selected); }
+.toggle { width: 26px; flex: 0 0 26px; padding: 0; background: transparent; border: 0; color: var(--muted); }
+.toggle:hover { color: var(--primary); }
+.row-main { flex: 1; text-align: left; min-width: 0; display: flex; align-items: center; gap: 6px; padding: 6px 7px 6px 1px; border: 0; background: transparent; color: inherit; }
+.row-main:focus-visible, .toggle:focus-visible { outline-offset: -2px; }
+.row-type { flex: none; font-size: 11px; font-weight: 680; padding: 2px 5px; border-radius: 4px; color: var(--badge-text); background: var(--badge-bg); }
+.row.group .row-type { color: var(--group-text); background: var(--group-bg); }
+.row.option .row-type { color: var(--option-text); background: var(--option-bg); }
+.row.issue .row-type { color: var(--issue-text); background: var(--issue-bg); }
+.row-preview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; font: 12px ui-monospace, monospace; }
+.row-preview mark { background: #e7cd89; color: #38290b; border-radius: 2px; }
+.row.issue .row-preview { font-family: inherit; font-size: 13px; white-space: normal; overflow-wrap: anywhere; }
+.row.issue .toggle, .row.match .toggle { flex-basis: 10px; }
+.row-meta { flex: none; font-variant-numeric: tabular-nums; }
+.more { margin: 8px; }
+.search-pages { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin: 7px; }
+.detail { flex: none; border-top: 1px solid var(--border); padding: 12px 15px; overflow: auto; max-height: 40%; background: var(--detail); }
+.detail-header { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.detail-header strong { font-size: 14px; }
+.detail p, .detail dd { font-size: 13px; }
+.detail dl { display: grid; grid-template-columns: fit-content(45%) minmax(0, 1fr); gap: 4px 10px; margin: 7px 0; }
+.detail dd { margin: 0; overflow-wrap: anywhere; }
+.detail pre { margin: 8px 0 0; overflow-wrap: anywhere; white-space: pre-wrap; font: 12px/1.5 ui-monospace, monospace; color: var(--text); }
+@media (max-width: 815px) { .shell { height: auto; } .workspace { grid-template-columns: minmax(0, 1fr); min-height: 0; } .panel { height: 56dvh; min-height: 355px; } .summary .issues { margin-left: 0; } .results { overscroll-behavior: auto; } }
+@media (max-width: 350px) { .tabs { gap: 2px; padding-inline: 5px; } .tab { padding-inline: 6px; } }
+@media (forced-colors: active) { #source { color: CanvasText; } #source:focus::selection { color: HighlightText; background: Highlight; } .paint { display: none; } }
+</style>
+</head>
+<body>
+<main class="shell">
+  <header class="masthead">
+    <div class="brand"><div class="mark" aria-hidden="true">{ }</div><div><h1>Разбор Impact Wildcards</h1><small>ImpactWildcardProcessor</small></div></div>
+    <div class="actions">
+      <div class="theme-picker">
+        <label for="theme">Тема</label>
+        <select class="button" id="theme">
+          <option value="system">Системная</option>
+          <option value="light">Светлая</option>
+          <option value="dark">Тёмная</option>
+        </select>
+      </div>
+      <button class="button" id="example" type="button">Пример</button>
+      <button class="button primary" id="open" type="button">Открыть текстовый файл</button>
+      <input id="file" type="file" accept=".txt,text/plain" hidden>
+    </div>
+  </header>
+  <div class="summary" id="summary" role="status" aria-live="polite"></div>
+  <div class="workspace">
+    <section class="panel" aria-labelledby="editor-title">
+      <div class="panel-bar"><h2 id="editor-title">Выражение</h2><div class="editor-tools"><button class="button" id="wrap" type="button" aria-pressed="true" aria-controls="source">Перенос строк</button><small id="position">1:1</small></div></div>
+      <div class="editor">
+        <div class="gutter code" aria-hidden="true"><div class="numbers" id="numbers"></div></div>
+        <div class="editor-pane">
+          <div class="paint code" id="paint" aria-hidden="true"></div>
+          <textarea id="source" class="code" aria-label="Выражение Impact Wildcards" placeholder="Вставьте выражение или откройте TXT-файл" wrap="soft" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+        </div>
+      </div>
+      <div class="legend"><span><code class="brace">{ }</code>группа</span><span><code class="pipe">|</code>вариант</span><span><code class="wild">__имя__</code>wildcard</span><span><code class="weight">::</code>вес</span><span><code class="range">$$</code>мультивыбор</span><span><code class="repeat">N#</code>повтор</span><span><code class="comment">#</code>комментарий</span></div>
+    </section>
+    <section class="panel" aria-label="Разбор выражения">
+      <nav class="tabs" aria-label="Результаты разбора">
+        <button class="tab" type="button" data-tab="tree" aria-pressed="true">Структура</button>
+        <button class="tab" type="button" data-tab="search" aria-pressed="false" title="Ctrl+F">Поиск</button>
+        <button class="tab" type="button" data-tab="issues" aria-pressed="false">Диагностика<sup id="issue-count"></sup></button>
+      </nav>
+      <div class="panel-tools" id="tree-tools">
+        <button class="button" id="expand" type="button">Развернуть всё</button>
+        <button class="button" id="collapse" type="button">Свернуть всё</button>
+      </div>
+      <div class="panel-tools" id="search-tools" hidden>
+        <div class="searchbox">
+          <input id="query" type="search" placeholder="Найти в выражении" aria-label="Найти в выражении" autocomplete="off">
+          <span class="hint" id="matches" role="status"></span>
+          <button class="button" id="previous" type="button" aria-label="Предыдущее совпадение" title="Предыдущее совпадение (Shift+Enter)">↑</button>
+          <button class="button" id="next" type="button" aria-label="Следующее совпадение" title="Следующее совпадение (Enter)">↓</button>
+        </div>
+      </div>
+      <div class="results" id="results" aria-label="Результаты"></div>
+      <div class="detail" id="detail" aria-live="polite"></div>
+    </section>
+  </div>
+</main>
+<script>
+(() => {
+'use strict';
+const exampleText = `# Вложенные группы и относительные веса
+{3::мягкий свет|1::{лунный свет|неон}}, __место/город__
+
+# Выбирает от одного до двух вариантов и соединяет их через «, »
+{1-2$$, $$туман|дождь|ветер}
+
+# Повтор wildcard в списке вариантов
+{2$$ и $$3#__цвет__}
+
+# Поиск wildcard по маске и буквальные фигурные скобки
+__*/фактура__, \\{текст\\}`;
+const $ = id => document.getElementById(id);
+const source = $('source');
+const paint = $('paint');
+const results = $('results');
+const detail = $('detail');
+const query = $('query');
+const lineHeight = 24;
+const padding = 14;
+const batchSize = 160;
+const integer = new Intl.NumberFormat('ru');
+const percent = new Intl.NumberFormat('ru', { style: 'percent', maximumFractionDigits: 2 });
+const wildcardPattern = /(?:(\p{Nd}+)#)?__([^\s\u001c-\u001f\u0085{}|$:#<>()\[\],]+?)__/uy;
+const commentPattern = /[^\S\n]*#[^\n]*/y;
+const numberPattern = /^-?(?:\p{Nd}*\.?\p{Nd}+|\p{Nd}+\.?)$/u;
+const rangePattern = /^(\p{Nd}+)(?:-(\p{Nd}+))?|^-(\p{Nd}+)/u;
+const decimalDigit = /\p{Nd}/u;
+
+function numericValue(value) {
+  return Number(value.replace(/\p{Nd}/gu, digit => {
+    const code = digit.codePointAt(0);
+    if (code >= 48 && code <= 57) return digit;
+    let first = code;
+    while (decimalDigit.test(String.fromCodePoint(first - 1))) first--;
+    return String((code - first) % 10);
+  }));
+}
+
+function parse(text) {
+  const lines = [0];
+  const tokens = [];
+  const issues = [];
+  const roots = [];
+  const nodes = [];
+  const stack = [];
+  let groups = 0;
+  let references = 0;
+  let maxDepth = 0;
+
+  function node(kind, start, parent, props = {}) {
+    const item = { id: nodes.length, kind, start, end: start + 1, parent, children: [], ...props };
+    nodes.push(item);
+    (parent ? parent.children : roots).push(item);
+    return item;
+  }
+
+  function token(start, end, kind) {
+    const item = { start, end, kind };
+    if (start < end) tokens.push(item);
+    return item;
+  }
+
+  function issue(start, end, message) {
+    issues.push({ kind: 'issue', start, end, message });
+  }
+
+  function option(group, start) {
+    group.active = node('option', start, group, { index: group.children.length + 1, weight: 1, weightAt: -1, contentStart: start });
+  }
+
+  function finishOption(group, end) {
+    const branch = group.active;
+    branch.end = end;
+    let start = branch.start;
+    const markers = group.markers;
+    if (branch.index === 1 && markers.length) {
+      const firstGroup = branch.children.find(child => child.kind === 'group');
+      const dynamicPrefix = firstGroup && firstGroup.start < markers[0];
+      const prefix = dynamicPrefix ? '' : text.slice(start, markers[0]);
+      const match = rangePattern.exec(prefix);
+      if (!match || markers.length > 2) {
+        if (!dynamicPrefix) issue(markers[0], markers[0] + 2, 'Перед первым вариантом мультивыбора ожидается число или диапазон и до двух $$.');
+      } else {
+        const minimum = match[1] ?? '1';
+        const maximum = match[3] ?? match[2] ?? minimum;
+        group.range = { minimum, maximum, separator: markers.length === 2 ? text.slice(markers[0] + 2, markers[1]) : ' ' };
+        for (const marker of markers) token(marker, marker + 2, 'range');
+        token(start, start + match[0].length, 'range');
+        start = markers.at(-1) + 2;
+        if (match[0] !== prefix) issue(branch.start, markers[0], 'В префиксе мультивыбора есть символы после числа или диапазона.');
+      }
+    }
+    branch.contentStart = start;
+    const marker = branch.weightAt;
+    const firstChild = branch.children[0];
+    if (marker >= start && (!firstChild || firstChild.start > marker)) {
+      const value = text.slice(start, marker).trim();
+      if (numberPattern.test(value)) {
+        branch.weight = numericValue(value);
+        branch.weightText = value;
+        branch.contentStart = marker + 2;
+        token(start + text.slice(start, marker).search(/\S/u), marker + 2, 'weight');
+        if (!Number.isFinite(branch.weight)) issue(start, marker + 2, 'Вес выходит за пределы числового диапазона.');
+        else if (branch.weight < 0) issue(start, marker + 2, 'Отрицательный вес может вызвать ошибку при выборе.');
+      } else if (value) {
+        issue(marker, marker + 2, 'Перед :: нет числового веса. Impact оставляет этот фрагмент текстом.');
+      }
+    }
+    if (!branch.children.length && !/\S/u.test(text.slice(branch.contentStart, end))) {
+      issue(branch.start, Math.min(text.length, Math.max(branch.start + 1, end)), 'Пустой вариант даёт пустую строку.');
+    }
+  }
+
+  function finishGroup(group, end) {
+    finishOption(group, end);
+    group.weightSum = group.children.reduce((sum, branch) => sum + branch.weight, 0);
+    if (group.weightSum === 0 && group.children.every(branch => branch.weight === 0)) {
+      issue(group.start, group.start + 1, 'Сумма весов равна нулю. Impact не сможет нормализовать веса.');
+    }
+  }
+
+  for (let i = 0; i < text.length;) {
+    const char = text[i];
+    if (i === 0 || text[i - 1] === '\n') {
+      commentPattern.lastIndex = i;
+      const comment = commentPattern.exec(text);
+      if (comment) {
+        const commentEnd = i + comment[0].length;
+        token(i, commentEnd, 'comment');
+        i = commentEnd;
+        continue;
+      }
+    }
+    const group = stack.at(-1);
+    if (char === '\n') lines.push(i + 1);
+    if ((char === '{' || char === '}') && text[i - 1] === '\\') {
+      token(i - 1, i + 1, 'escape');
+    } else if (char === '{') {
+      const depth = stack.length + 1;
+      const brace = token(i, i + 1, depth % 2 ? 'brace' : 'brace alt');
+      const child = node('group', i, group?.active ?? null, { depth, brace, markers: [], range: null, dynamic: false });
+      if (group) group.dynamic = true;
+      stack.push(child);
+      option(child, i + 1);
+      groups++;
+      maxDepth = Math.max(maxDepth, depth);
+    } else if (char === '}') {
+      if (group) {
+        finishGroup(group, i);
+        group.end = i + 1;
+        token(i, i + 1, group.brace.kind);
+        stack.pop();
+      } else {
+        token(i, i + 1, 'invalid');
+        issue(i, i + 1, 'Закрывающая } без открывающей {.');
+      }
+    } else if (char === '|' && group) {
+      finishOption(group, i);
+      token(i, i + 1, 'pipe');
+      option(group, i + 1);
+    } else if (group && char === '$' && text[i + 1] === '$' && group.active.index === 1) {
+      if (group.markers.length < 3) group.markers.push(i);
+      i++;
+      group.active.weightAt = -1;
+    } else if (group && char === ':' && text[i + 1] === ':' && group.active.weightAt < 0) {
+      group.active.weightAt = i++;
+    } else if ((char === '_' && text[i + 1] === '_') || decimalDigit.test(String.fromCodePoint(text.codePointAt(i)))) {
+      wildcardPattern.lastIndex = i;
+      const match = wildcardPattern.exec(text);
+      if (match) {
+        const end = wildcardPattern.lastIndex;
+        const labelStart = match[1] ? i + match[1].length + 1 : i;
+        const pattern = match[2].includes('*');
+        token(i, labelStart, 'repeat');
+        token(labelStart, end, pattern ? 'pattern' : 'wild');
+        node('wildcard', i, group?.active ?? null, { end, key: match[2], pattern, repeat: match[1] });
+        if (group && match[1]) group.dynamic = true;
+        references++;
+        i = end;
+        continue;
+      }
+      if (char !== '_') {
+        do { i += text.codePointAt(i) > 0xffff ? 2 : 1; }
+        while (i < text.length && decimalDigit.test(String.fromCodePoint(text.codePointAt(i))));
+        continue;
+      }
+    }
+    i++;
+  }
+  while (stack.length) {
+    const group = stack.pop();
+    finishGroup(group, text.length);
+    group.end = text.length;
+    group.unclosed = true;
+    group.brace.kind = 'invalid';
+    issue(group.start, group.start + 1, 'Для этой группы не хватает закрывающей }.');
+  }
+  tokens.sort((a, b) => a.start - b.start || b.end - a.end);
+  let visibleTokens = 0;
+  for (const token of tokens) {
+    const previousEnd = tokens[visibleTokens - 1]?.end ?? 0;
+    if (token.end <= previousEnd) continue;
+    token.start = Math.max(token.start, previousEnd);
+    tokens[visibleTokens++] = token;
+  }
+  tokens.length = visibleTokens;
+  issues.sort((a, b) => a.start - b.start);
+  return { text, lines, tokens, issues, roots, nodes, groups, references, maxDepth };
+}
+
+function element(tag, className = '', value = '') {
+  const item = document.createElement(tag);
+  item.className = className;
+  item.textContent = value;
+  return item;
+}
+
+function lowerBound(items, target, key) {
+  let low = 0;
+  let high = items.length;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (key(items[middle]) < target) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
+
+const identity = item => item;
+const tokenEnd = item => item.end;
+const measure = document.createElement('canvas').getContext('2d');
+const codeStyle = getComputedStyle(source);
+measure.font = `${codeStyle.fontStyle} ${codeStyle.fontWeight} ${codeStyle.fontSize} ${codeStyle.fontFamily}`;
+const cellWidth = measure.measureText('M').width;
+const asciiCells = /^[\x20-\x7e]*$/u;
+const cyrillicCells = /^[\x20-\x7e\u0400-\u045f]*$/u;
+const stackedLayout = window.matchMedia('(max-width: 815px)');
+const wrappedText = element('div', 'wrapped-text');
+const wrappedNode = document.createTextNode('');
+const highlightKinds = { brace: 'brace', 'brace alt': 'brace-alt', pipe: 'modifier', range: 'modifier', weight: 'modifier', repeat: 'modifier', wild: 'wild', pattern: 'pattern', escape: 'pattern', comment: 'comment', invalid: 'invalid' };
+const wrappedHighlights = CSS.highlights && typeof Highlight === 'function' && typeof StaticRange === 'function'
+  ? new Map([...new Set([...Object.values(highlightKinds), 'located'])].map(kind => [kind, new Highlight()]))
+  : null;
+for (const [kind, highlight] of wrappedHighlights ?? []) CSS.highlights.set(`impact-${kind}`, highlight);
+let data = parse('');
+let tab = 'tree';
+let expanded = new Set();
+let selected = null;
+let matches = [];
+let matchIndex = -1;
+let searchPage = 0;
+let limit = batchSize;
+let analyzeTimer = 0;
+let searchTimer = 0;
+let frame = 0;
+let loadNumber = 0;
+let fixedWidthLines = new Map();
+let composing = false;
+let wrappedData = null;
+let wrappedMark = null;
+let wrappedParts = [];
+
+function location(offset) {
+  const index = lowerBound(data.lines, offset + 1, identity) - 1;
+  return { index, label: `${index + 1}:${offset - data.lines[index] + 1}` };
+}
+
+function updatePosition() {
+  if (source.classList.contains('pending')) return;
+  const { selectionStart, selectionEnd } = source;
+  const label = location(selectionStart).label;
+  $('position').textContent = selectionStart === selectionEnd ? label : `${label} · ${integer.format(selectionEnd - selectionStart)} выделено`;
+}
+
+function paintLine(start, end, node, mark) {
+  const { text, tokens } = data;
+  function append(begin, finish, kind) {
+    const activeStart = Math.max(begin, mark?.start ?? finish);
+    const activeEnd = Math.min(finish, mark?.end ?? begin);
+    const add = (from, to, style) => {
+      if (from >= to) return;
+      const value = text.slice(from, to);
+      node.append(style ? element('span', style, value) : value);
+    };
+    if (activeStart < activeEnd) {
+      add(begin, activeStart, kind);
+      add(activeStart, activeEnd, `${kind} located`);
+      add(activeEnd, finish, kind);
+    } else {
+      add(begin, finish, kind);
+    }
+  }
+  let cursor = start;
+  for (let i = lowerBound(tokens, start + 1, tokenEnd); i < tokens.length && tokens[i].start < end; i++) {
+    const item = tokens[i];
+    const begin = Math.max(start, item.start);
+    const finish = Math.min(end, item.end);
+    append(cursor, begin, '');
+    append(begin, finish, item.kind);
+    cursor = finish;
+  }
+  append(cursor, end, '');
+}
+
+function prepareWrappedText(mark) {
+  if (wrappedText.parentNode !== paint) paint.replaceChildren(wrappedText);
+  if (wrappedData === data && (wrappedHighlights || wrappedMark === mark)) return;
+  wrappedData = data;
+  wrappedMark = mark;
+  if (wrappedHighlights) {
+    wrappedNode.data = data.text + '\u200b';
+    wrappedText.replaceChildren(wrappedNode);
+    return;
+  }
+  wrappedText.replaceChildren();
+  paintLine(0, data.text.length, wrappedText, mark);
+  wrappedText.append('\u200b');
+  const walker = document.createTreeWalker(wrappedText, NodeFilter.SHOW_TEXT);
+  wrappedParts = [];
+  let end = 0;
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const start = end;
+    end += node.length;
+    wrappedParts.push({ node, start, end });
+  }
+}
+
+function wrappedGeometry() {
+  const range = document.createRange();
+  const origin = wrappedText.getBoundingClientRect().top;
+  return offset => {
+    const part = wrappedHighlights ? { node: wrappedNode, start: 0 } : wrappedParts[lowerBound(wrappedParts, offset + 1, tokenEnd)];
+    const index = offset - part.start;
+    range.setStart(part.node, index);
+    range.setEnd(part.node, index + 1);
+    const y = range.getBoundingClientRect().top - origin;
+    return padding + Math.round((y - padding) / lineHeight) * lineHeight;
+  };
+}
+
+function drawWrapped(gutter, top, mark) {
+  prepareWrappedText(mark);
+  wrappedText.style.transform = `translateY(${-top}px)`;
+  const yAt = wrappedGeometry();
+  const bottom = top + source.clientHeight;
+  const firstLine = lowerBound(data.lines, top - lineHeight, yAt);
+  const lineNumbers = document.createDocumentFragment();
+  for (let i = firstLine; i < data.lines.length; i++) {
+    const y = yAt(data.lines[i]);
+    if (y >= bottom) break;
+    const label = element('span', 'gutter-index', String(i + 1));
+    label.style.top = `${y - top}px`;
+    lineNumbers.append(label);
+  }
+  gutter.style.top = '0';
+  gutter.replaceChildren(lineNumbers);
+  if (!wrappedHighlights) return;
+  for (const highlight of wrappedHighlights.values()) highlight.clear();
+  const { tokens } = data;
+  const firstToken = lowerBound(tokens, top - lineHeight, item => yAt(item.end));
+  const lastToken = lowerBound(tokens, bottom + lineHeight, item => yAt(item.start));
+  for (let i = firstToken; i < lastToken; i++) {
+    const { start, end, kind } = tokens[i];
+    wrappedHighlights.get(highlightKinds[kind]).add(new StaticRange({startContainer: wrappedNode, startOffset: start, endContainer: wrappedNode, endOffset: end}));
+  }
+  if (mark && mark.end > mark.start) {
+    wrappedHighlights.get('located').add(new StaticRange({startContainer: wrappedNode, startOffset: mark.start, endContainer: wrappedNode, endOffset: mark.end}));
+  }
+}
+
+function fitPaint() {
+  const gutter = $('numbers');
+  const pane = source.parentElement;
+  gutter.parentElement.style.width = `${Math.max(4, String(data.lines.length).length + 2)}ch`;
+  const bottom = pane.clientHeight - source.clientHeight;
+  paint.style.right = `${pane.clientWidth - source.clientWidth}px`;
+  paint.style.bottom = `${bottom}px`;
+  gutter.parentElement.style.clipPath = bottom ? `inset(0 0 ${bottom}px 0)` : '';
+  return gutter;
+}
+
+function redraw() {
+  frame = 0;
+  if (source.value !== data.text) return;
+  const { lines, text } = data;
+  const gutter = fitPaint();
+  const mark = document.activeElement !== source && selected?.start === source.selectionStart && selected.end === source.selectionEnd ? selected : null;
+  const top = source.scrollTop;
+  if (source.wrap === 'soft') {
+    drawWrapped(gutter, top, mark);
+    return;
+  }
+  for (const highlight of wrappedHighlights?.values() ?? []) highlight.clear();
+  const left = source.scrollLeft;
+  const firstLine = Math.max(0, Math.floor((top - padding) / lineHeight));
+  const lastLine = Math.min(lines.length, firstLine + Math.ceil(source.clientHeight / lineHeight) + 2);
+  const fragment = document.createDocumentFragment();
+  const numbers = [];
+  for (let i = firstLine; i < lastLine; i++) {
+    const start = lines[i];
+    const end = i + 1 < lines.length ? lines[i + 1] - 1 : text.length;
+    let visibleStart = start;
+    let visibleEnd = end;
+    if (end - start > 240 && cellWidth > 0) {
+      if (!fixedWidthLines.has(i)) {
+        const line = text.slice(start, end);
+        const width = (end - start) * cellWidth;
+        fixedWidthLines.set(i, asciiCells.test(line) || (cyrillicCells.test(line) && Math.abs(measure.measureText(line).width - width) < 0.1));
+      }
+      if (fixedWidthLines.get(i)) {
+        visibleStart = Math.min(end, start + Math.max(0, Math.floor((left - padding) / cellWidth) - 2));
+        visibleEnd = Math.min(end, visibleStart + Math.ceil(source.clientWidth / cellWidth) + 5);
+      }
+    }
+    const row = element('div', 'code-line');
+    row.style.top = `${padding + i * lineHeight - top}px`;
+    row.style.left = `${padding - left + (visibleStart - start) * cellWidth}px`;
+    paintLine(visibleStart, visibleEnd, row, mark);
+    fragment.append(row);
+    numbers.push(i + 1);
+  }
+  paint.replaceChildren(fragment);
+  gutter.style.top = `${padding + firstLine * lineHeight - top}px`;
+  gutter.textContent = numbers.join('\n');
+}
+
+function schedulePaint() {
+  if (!frame) frame = requestAnimationFrame(redraw);
+}
+
+function horizontalPosition(offset, lineStart) {
+  const before = data.text.slice(lineStart, offset);
+  let x = cellWidth * before.length;
+  if (!asciiCells.test(before)) {
+    x = 0;
+    const chunks = before.split('\t');
+    const stop = cellWidth * 4;
+    for (let i = 0; i < chunks.length; i++) {
+      if (i && stop > 0) x = (Math.floor(x / stop) + 1) * stop;
+      x += measure.measureText(chunks[i]).width;
+    }
+  }
+  return x;
+}
+
+function ensureVisible(y) {
+  if (y < source.scrollTop || y + lineHeight > source.scrollTop + source.clientHeight) source.scrollTop = y - lineHeight * 3;
+}
+
+function reveal(item, focus) {
+  const start = item.start;
+  const end = Math.max(start, item.end);
+  const { index } = location(start);
+  if (focus && !stackedLayout.matches) source.focus({ preventScroll: true });
+  source.setSelectionRange(start, end);
+  let y = padding + index * lineHeight;
+  if (source.wrap === 'soft') {
+    fitPaint();
+    prepareWrappedText(selected);
+    y = wrappedGeometry()(start);
+  } else {
+    const x = horizontalPosition(start, data.lines[index]);
+    if (x < source.scrollLeft || x + padding + 45 > source.scrollLeft + source.clientWidth) {
+      source.scrollLeft = Math.max(0, x - Math.round(source.clientWidth / 4));
+    }
+  }
+  ensureVisible(y);
+  if (focus && stackedLayout.matches) source.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  updatePosition();
+  schedulePaint();
+}
+
+function changeWrap() {
+  flush();
+  if (frame) cancelAnimationFrame(frame);
+  redraw();
+  const wrapped = source.wrap === 'soft';
+  const top = source.scrollTop;
+  let anchor;
+  if (wrapped) {
+    const yAt = wrappedGeometry();
+    let low = 0;
+    let high = data.text.length;
+    const y = Math.max(padding, padding + Math.floor((top - padding) / lineHeight) * lineHeight);
+    while (low < high) {
+      const middle = Math.floor((low + high) / 2);
+      if (yAt(middle) < y) low = middle + 1;
+      else high = middle;
+    }
+    anchor = low;
+  } else {
+    const line = Math.max(0, Math.min(data.lines.length - 1, Math.floor((top - padding) / lineHeight)));
+    const end = data.lines[line + 1] ? data.lines[line + 1] - 1 : data.text.length;
+    anchor = Math.min(end, data.lines[line] + Math.round(source.scrollLeft / cellWidth));
+  }
+  source.wrap = wrapped ? 'off' : 'soft';
+  $('wrap').setAttribute('aria-pressed', !wrapped);
+  redraw();
+  if (wrapped) {
+    wrappedData = null;
+    wrappedMark = null;
+    wrappedParts = [];
+    wrappedText.replaceChildren();
+    wrappedNode.data = '';
+    const { index } = location(anchor);
+    source.scrollTop = index * lineHeight;
+    source.scrollLeft = horizontalPosition(anchor, data.lines[index]);
+  } else {
+    source.scrollTop = wrappedGeometry()(anchor) - padding;
+    source.scrollLeft = 0;
+  }
+  schedulePaint();
+}
+
+function sample(item, max = 96) {
+  const start = item.contentStart ?? item.start;
+  const value = data.text.slice(start, Math.min(item.end, start + max)).replace(/\s+/gu, ' ').trim();
+  return (value || 'Пусто') + (item.end - start > max ? '…' : '');
+}
+
+function name(item) {
+  if (item.kind === 'wildcard') return item.pattern ? 'Маска' : 'Wildcard';
+  if (item.kind === 'option') return `Вариант ${item.index}`;
+  return item.range ? 'Мультивыбор' : 'Группа';
+}
+
+function showDetail(item) {
+  if (!item) {
+    detail.replaceChildren(element('p', 'hint', 'Выберите строку в разборе, чтобы увидеть детали и перейти к ней в выражении.'));
+    return;
+  }
+  const title = item.kind === 'issue' ? 'Диагностика' : item.kind === 'match' ? 'Совпадение' : name(item);
+  const header = element('div', 'detail-header');
+  header.append(element('strong', '', title), element('span', 'position', location(item.start).label));
+  const fields = element('dl');
+  const field = (label, value) => fields.append(element('dt', '', label), element('dd', '', value));
+  detail.replaceChildren(header);
+  if (item.kind === 'issue') {
+    detail.append(element('p', '', item.message));
+  } else if (item.kind === 'group') {
+    field('Вариантов в тексте', item.children.length);
+    field('Глубина', item.depth);
+    if (item.range) {
+      const { minimum, maximum, separator } = item.range;
+      field('Запрошено', minimum === maximum ? minimum : `${minimum}–${maximum}`);
+      field('Разделитель', JSON.stringify(separator));
+      if (item.children.length === 1 && item.children[0].children.some(child => child.kind === 'wildcard')) {
+        field('Источник вариантов', 'Содержимое wildcard при раскрытии');
+      }
+    } else {
+      field('Выбор', 'Один вариант');
+    }
+    if (item.dynamic) field('Вложенный синтаксис', 'Раскрытие может изменить состав вариантов.');
+    if (item.unclosed) field('Диагностика', 'Ожидается закрывающая }');
+  } else if (item.kind === 'option') {
+    field('Вес', item.weightText ?? '1 (по умолчанию)');
+    const group = item.parent;
+    if (!group.range && !group.dynamic && Number.isFinite(group.weightSum) && group.weightSum > 0 && group.children.every(branch => branch.weight >= 0)) {
+      field('Вероятность', percent.format(item.weight / group.weightSum));
+    }
+  } else if (item.kind === 'wildcard') {
+    field(item.pattern ? 'Маска' : 'Ключ', item.key.replaceAll('\\', '/').toLowerCase());
+    if (item.pattern) field('Подстановка', item.key.startsWith('*/') ? 'Поиск по пути на любой глубине' : '* сопоставляется с любой последовательностью символов');
+    if (item.repeat) field('Повтор', `${item.repeat} вхождений, разделённых |`);
+    field('Значения', 'Берутся из библиотеки wildcard в Impact Pack');
+  }
+  if (fields.childNodes.length) detail.append(fields);
+  if (item.end > item.start) {
+    const excerpt = data.text.slice(item.start, Math.min(item.end, item.start + 1500));
+    detail.append(element('pre', '', excerpt + (item.end - item.start > 1500 ? '…' : '')));
+  }
+  detail.scrollTop = 0;
+}
+
+function row(item, depth, label, content, key, index) {
+  const active = selected?.key === key;
+  const line = element('div', `row ${item.kind}${active ? ' selected' : ''}`);
+  line.style.setProperty('--indent', Math.min(7, depth));
+  const canExpand = item.children?.length > 0;
+  if (canExpand) {
+    const open = expanded.has(item.id);
+    const toggle = element('button', 'toggle', open ? '▾' : '▸');
+    toggle.type = 'button';
+    toggle.dataset.toggle = item.id;
+    toggle.setAttribute('aria-expanded', open);
+    toggle.setAttribute('aria-label', `${open ? 'Свернуть' : 'Развернуть'}: ${name(item)}`);
+    line.append(toggle);
+  } else {
+    line.append(element('span', 'toggle'));
+  }
+  const button = element('button', 'row-main');
+  button.type = 'button';
+  button.dataset.row = index;
+  button.dataset.key = key;
+  button.title = `${label} · ${location(item.start).label} · ${content}`;
+  if (active) button.setAttribute('aria-current', 'true');
+  const preview = element('span', 'row-preview', content);
+  if (item.kind === 'match') {
+    const lineStart = data.lines[location(item.start).index];
+    const lineEnd = data.lines[location(item.end - 1).index + 1] ?? data.text.length;
+    const before = Math.max(lineStart, item.start - 28);
+    const after = Math.min(lineEnd, item.end + 45);
+    preview.replaceChildren(
+      (before > lineStart ? '…' : '') + data.text.slice(before, item.start),
+      element('mark', '', content),
+      data.text.slice(item.end, after) + (after < lineEnd ? '…' : '')
+    );
+  }
+  button.append(element('span', 'row-type', label), preview, element('span', 'row-meta', location(item.start).label));
+  line.append(button);
+  return line;
+}
+
+function renderResults() {
+  const fragment = document.createDocumentFragment();
+  let count = 0;
+  let more = false;
+  if (tab === 'tree') {
+    const stack = [{ list: data.roots, next: 0 }];
+    while (stack.length) {
+      const level = stack.at(-1);
+      if (level.next === level.list.length) {
+        stack.pop();
+        continue;
+      }
+      if (count === limit) {
+        more = true;
+        break;
+      }
+      const item = level.list[level.next++];
+      fragment.append(row(item, stack.length - 1, name(item), sample(item), `node-${item.id}`, item.id));
+      if (expanded.has(item.id) && item.children.length) stack.push({ list: item.children, next: 0 });
+      count++;
+    }
+  } else {
+    const list = tab === 'issues' ? data.issues : matches;
+    const start = tab === 'search' ? searchPage * batchSize : 0;
+    const end = Math.min(list.length, start + (tab === 'search' ? batchSize : limit));
+    more = tab === 'issues' && list.length > limit;
+    for (let i = start; i < end; i++) {
+      const item = list[i];
+      const content = tab === 'issues' ? item.message : data.text.slice(item.start, item.end);
+      fragment.append(row(item, 0, tab === 'issues' ? 'Проверить' : 'Текст', content, `${tab}-${i}`, i));
+      count++;
+    }
+    if (tab === 'search' && matches.length > batchSize) {
+      const pages = element('div', 'search-pages');
+      const back = element('button', 'button', 'Назад');
+      back.type = 'button';
+      back.dataset.page = searchPage - 1;
+      back.disabled = start === 0;
+      const forward = element('button', 'button', 'Дальше');
+      forward.type = 'button';
+      forward.dataset.page = searchPage + 1;
+      forward.disabled = end === matches.length;
+      pages.append(back, element('span', 'hint', `${integer.format(start + 1)}–${integer.format(end)} / ${integer.format(matches.length)}`), forward);
+      fragment.prepend(pages);
+    }
+  }
+  if (!count) {
+    const message = { tree: 'Группы и ссылки на wildcard появятся здесь.', search: query.value ? 'Совпадений нет.' : 'Введите строку, имя wildcard или фрагмент синтаксиса.', issues: 'В исходном тексте не найдено проблем с группами и модификаторами.' };
+    fragment.append(element('p', 'empty', message[tab]));
+  }
+  if (more) {
+    const button = element('button', 'button more', `Показать ещё ${batchSize}`);
+    button.type = 'button';
+    button.dataset.more = '';
+    fragment.append(button);
+  }
+  const top = results.scrollTop;
+  results.replaceChildren(fragment);
+  results.scrollTop = top;
+}
+
+function setTab(value) {
+  if (value !== tab) {
+    tab = value;
+    limit = batchSize;
+    results.scrollTop = 0;
+  }
+  for (const button of document.querySelectorAll('[data-tab]')) button.setAttribute('aria-pressed', button.dataset.tab === tab);
+  $('tree-tools').hidden = tab !== 'tree';
+  $('search-tools').hidden = tab !== 'search';
+  renderResults();
+}
+
+function updateMatches() {
+  $('matches').textContent = matchIndex < 0 ? integer.format(matches.length) : `${integer.format(matchIndex + 1)} / ${integer.format(matches.length)}`;
+  $('previous').disabled = $('next').disabled = matches.length === 0;
+}
+
+function findMatches() {
+  window.clearTimeout(searchTimer);
+  searchTimer = 0;
+  matches = [];
+  matchIndex = -1;
+  searchPage = 0;
+  if (selected?.key.startsWith('search-')) {
+    selected = null;
+    showDetail(null);
+    schedulePaint();
+  }
+  const value = query.value;
+  if (value) {
+    const escaped = value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    for (const match of data.text.matchAll(new RegExp(escaped, 'giu'))) {
+      matches.push({ start: match.index, end: match.index + match[0].length, kind: 'match' });
+    }
+  }
+  updateMatches();
+}
+
+function selectItem(item, key, focus = true) {
+  selected = { key, start: item.start, end: item.end };
+  for (const button of results.querySelectorAll('[aria-current]')) {
+    button.removeAttribute('aria-current');
+    button.parentElement.classList.remove('selected');
+  }
+  const button = results.querySelector(`[data-key="${key}"]`);
+  if (button) {
+    button.setAttribute('aria-current', 'true');
+    button.parentElement.classList.add('selected');
+  }
+  reveal(item, focus);
+  showDetail(item);
+}
+
+function stepMatch(step) {
+  flush();
+  if (searchTimer) {
+    findMatches();
+    renderResults();
+  }
+  if (!matches.length) return;
+  matchIndex = matchIndex < 0 ? (step > 0 ? 0 : matches.length - 1) : (matches.length + matchIndex + step) % matches.length;
+  const page = Math.floor(matchIndex / batchSize);
+  if (page !== searchPage) {
+    searchPage = page;
+    renderResults();
+  }
+  updateMatches();
+  selectItem(matches[matchIndex], `search-${matchIndex}`, false);
+  const button = results.querySelector(`[data-key="search-${matchIndex}"]`);
+  if (button) {
+    const view = results.getBoundingClientRect();
+    const row = button.getBoundingClientRect();
+    if (row.top < view.top) results.scrollTop += row.top - view.top;
+    else if (row.bottom > view.bottom) results.scrollTop += row.bottom - view.bottom;
+  }
+}
+
+function analyze(reset) {
+  const previous = data;
+  data = parse(source.value);
+  fixedWidthLines = new Map();
+  if (reset) {
+    expanded = new Set(data.roots.slice(0, 5).filter(item => item.kind === 'group').map(item => item.id));
+    limit = batchSize;
+  } else {
+    const before = previous.text;
+    const after = data.text;
+    const overlap = Math.min(before.length, after.length);
+    let prefix = 0;
+    while (prefix < overlap && before[prefix] === after[prefix]) prefix++;
+    let suffix = 0;
+    while (suffix < overlap - prefix && before[before.length - 1 - suffix] === after[after.length - 1 - suffix]) suffix++;
+    const starts = new Set();
+    for (const id of expanded) {
+      const item = previous.nodes[id];
+      if (!item) continue;
+      if (item.start < prefix) starts.add(`${item.kind}-${item.start}`);
+      else if (item.start >= before.length - suffix) starts.add(`${item.kind}-${item.start + after.length - before.length}`);
+    }
+    expanded = new Set(data.nodes.filter(item => item.children.length && starts.has(`${item.kind}-${item.start}`)).map(item => item.id));
+  }
+  selected = null;
+  const summary = document.createDocumentFragment();
+  for (const [label, value] of [['Символов', data.text.length], ['Строк', data.lines.length], ['Групп', data.groups], ['Wildcard', data.references], ['Глубина', data.maxDepth]]) {
+    const item = element('span', '', `${label} `);
+    item.append(element('strong', '', integer.format(value)));
+    summary.append(item);
+  }
+  const count = data.issues.length;
+  summary.append(element('strong', `issues${count ? ' has-issues' : ''}`, count ? `Замечаний: ${integer.format(count)}` : 'Без замечаний'));
+  $('summary').replaceChildren(summary);
+  $('issue-count').textContent = count ? integer.format(count) : '';
+  findMatches();
+  showDetail(null);
+  renderResults();
+  if (frame) cancelAnimationFrame(frame);
+  redraw();
+  source.classList.remove('pending');
+  updatePosition();
+}
+
+function flush() {
+  window.clearTimeout(analyzeTimer);
+  if (!composing && source.classList.contains('pending')) analyze(false);
+}
+
+function loadText(text) {
+  window.clearTimeout(analyzeTimer);
+  source.value = text;
+  source.setSelectionRange(0, 0);
+  source.scrollTop = source.scrollLeft = 0;
+  analyze(true);
+}
+
+function scheduleAnalysis() {
+  source.classList.add('pending');
+  window.clearTimeout(analyzeTimer);
+  if (!composing) analyzeTimer = window.setTimeout(() => analyze(false), 120);
+}
+
+source.addEventListener('input', () => {
+  loadNumber++;
+  scheduleAnalysis();
+});
+source.addEventListener('compositionstart', () => {
+  composing = true;
+  scheduleAnalysis();
+});
+source.addEventListener('compositionend', () => {
+  composing = false;
+  scheduleAnalysis();
+});
+source.addEventListener('scroll', schedulePaint, { passive: true });
+function updateSelection() {
+  updatePosition();
+  if (selected) schedulePaint();
+}
+source.addEventListener('selectionchange', updateSelection);
+source.addEventListener('select', updateSelection);
+source.addEventListener('keyup', updateSelection);
+source.addEventListener('click', updateSelection);
+source.addEventListener('focus', schedulePaint);
+source.addEventListener('blur', schedulePaint);
+new ResizeObserver(() => {
+  if (source.wrap === 'soft' && selected?.start === source.selectionStart && selected.end === source.selectionEnd && source.value === data.text) {
+    fitPaint();
+    prepareWrappedText(selected);
+    ensureVisible(wrappedGeometry()(selected.start));
+  }
+  schedulePaint();
+}).observe(source);
+$('wrap').addEventListener('click', changeWrap);
+$('example').addEventListener('click', () => {
+  loadNumber++;
+  loadText(exampleText);
+});
+$('open').addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', async event => {
+  const file = event.target.files[0];
+  event.target.value = '';
+  if (!file) return;
+  const id = ++loadNumber;
+  try {
+    const text = await file.text();
+    if (id === loadNumber) loadText(text);
+  } catch {
+    if (id === loadNumber) detail.replaceChildren(element('p', '', 'Не удалось прочитать файл.'));
+  }
+});
+for (const button of document.querySelectorAll('[data-tab]')) button.addEventListener('click', () => {
+  flush();
+  setTab(button.dataset.tab);
+  if (tab === 'search') query.focus();
+});
+$('expand').addEventListener('click', () => {
+  flush();
+  expanded = new Set(data.nodes.filter(item => item.children.length).map(item => item.id));
+  renderResults();
+});
+$('collapse').addEventListener('click', () => {
+  flush();
+  expanded.clear();
+  limit = batchSize;
+  results.scrollTop = 0;
+  renderResults();
+});
+query.addEventListener('input', () => {
+  window.clearTimeout(searchTimer);
+  searchTimer = window.setTimeout(() => {
+    searchTimer = 0;
+    flush();
+    limit = batchSize;
+    results.scrollTop = 0;
+    findMatches();
+    renderResults();
+  }, 110);
+});
+query.addEventListener('keydown', event => {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    stepMatch(event.shiftKey ? -1 : 1);
+  }
+});
+$('previous').addEventListener('click', () => stepMatch(-1));
+$('next').addEventListener('click', () => stepMatch(1));
+results.addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button || source.classList.contains('pending')) return;
+  if ('more' in button.dataset) {
+    const oldLimit = limit;
+    limit += batchSize;
+    renderResults();
+    results.querySelectorAll('.row-main')[oldLimit]?.focus({ preventScroll: true });
+    return;
+  }
+  if ('page' in button.dataset) {
+    const newPage = Number(button.dataset.page);
+    const direction = Math.sign(newPage - searchPage);
+    searchPage = newPage;
+    renderResults();
+    results.scrollTop = 0;
+    const replacement = results.querySelector(`[data-page="${newPage + direction}"]:not(:disabled)`);
+    const navigation = results.querySelector('.search-pages button:not(:disabled)');
+    (replacement ?? navigation)?.focus({ preventScroll: true });
+    return;
+  }
+  if ('toggle' in button.dataset) {
+    const id = Number(button.dataset.toggle);
+    if (expanded.has(id)) expanded.delete(id);
+    else expanded.add(id);
+    renderResults();
+    results.querySelector(`[data-toggle="${id}"]`)?.focus({ preventScroll: true });
+    return;
+  }
+  const index = Number(button.dataset.row);
+  const item = (tab === 'tree' ? data.nodes : tab === 'issues' ? data.issues : matches)[index];
+  if (tab === 'search') {
+    matchIndex = index;
+    updateMatches();
+  }
+  if (item) selectItem(item, button.dataset.key);
+});
+document.addEventListener('keydown', event => {
+  if (!event.isComposing && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
+    event.preventDefault();
+    flush();
+    setTab('search');
+    query.focus();
+    query.select();
+  }
+});
+loadText(exampleText);
+})();
+</script>
+</body>
+</html>
