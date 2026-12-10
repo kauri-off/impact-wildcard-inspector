@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="ru">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<title>Разбор Impact Wildcards</title>
-<meta name="description" content="Подсветка, поиск и разбор выражений ImpactWildcardProcessor для ComfyUI.">
+<title data-i18n="text">Impact Wildcard Inspector</title>
+<meta name="description" data-i18n="content" content="Highlight, search, and inspect ImpactWildcardProcessor expressions for ComfyUI.">
 <script>
 (() => {
   const key = 'impact-wildcard-theme';
@@ -118,8 +118,8 @@ h1, h2, p { margin: 0; }
 h1 { font-size: clamp(24px, 3vw, 34px); font-weight: 720; letter-spacing: -.05em; line-height: 1.15; }
 .brand small { color: var(--muted); font: 12px ui-monospace, monospace; }
 .actions { gap: 8px; flex-wrap: wrap; }
-.theme-picker { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
-.theme-picker select { cursor: pointer; color: var(--text); }
+.preference { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+.preference select { cursor: pointer; color: var(--text); }
 .button { padding: 7px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--paper); color: inherit; font-size: 13px; font-weight: 600; }
 .button:hover { background: var(--hover); }
 .primary { color: var(--primary-text); border-color: var(--primary); background: var(--primary); }
@@ -220,53 +220,60 @@ h2 { font-size: 14px; font-weight: 720; }
 <body>
 <main class="shell">
   <header class="masthead">
-    <div class="brand"><div class="mark" aria-hidden="true">{ }</div><div><h1>Разбор Impact Wildcards</h1><small>ImpactWildcardProcessor</small></div></div>
+    <div class="brand"><div class="mark" aria-hidden="true">{ }</div><div><h1 data-i18n="text">Impact Wildcard Inspector</h1><small>ImpactWildcardProcessor</small></div></div>
     <div class="actions">
-      <div class="theme-picker">
-        <label for="theme">Тема</label>
-        <select class="button" id="theme">
-          <option value="system">Системная</option>
-          <option value="light">Светлая</option>
-          <option value="dark">Тёмная</option>
+      <div class="preference">
+        <label for="language" data-i18n="text">Language</label>
+        <select class="button" id="language">
+          <option value="en" lang="en">English</option>
+          <option value="ru" lang="ru">Русский</option>
         </select>
       </div>
-      <button class="button" id="example" type="button">Пример</button>
-      <button class="button primary" id="open" type="button">Открыть текстовый файл</button>
+      <div class="preference">
+        <label for="theme" data-i18n="text">Theme</label>
+        <select class="button" id="theme">
+          <option value="system" data-i18n="text">System</option>
+          <option value="light" data-i18n="text">Light</option>
+          <option value="dark" data-i18n="text">Dark</option>
+        </select>
+      </div>
+      <button class="button" id="example" type="button" data-i18n="text">Example</button>
+      <button class="button primary" id="open" type="button" data-i18n="text">Open text file</button>
       <input id="file" type="file" accept=".txt,text/plain" hidden>
     </div>
   </header>
   <div class="summary" id="summary" role="status" aria-live="polite"></div>
   <div class="workspace">
     <section class="panel" aria-labelledby="editor-title">
-      <div class="panel-bar"><h2 id="editor-title">Выражение</h2><div class="editor-tools"><button class="button" id="wrap" type="button" aria-pressed="true" aria-controls="source">Перенос строк</button><small id="position">1:1</small></div></div>
+      <div class="panel-bar"><h2 id="editor-title" data-i18n="text">Expression</h2><div class="editor-tools"><button class="button" id="wrap" type="button" aria-pressed="true" aria-controls="source" data-i18n="text">Wrap lines</button><small id="position">1:1</small></div></div>
       <div class="editor">
         <div class="gutter code" aria-hidden="true"><div class="numbers" id="numbers"></div></div>
         <div class="editor-pane">
           <div class="paint code" id="paint" aria-hidden="true"></div>
-          <textarea id="source" class="code" aria-label="Выражение Impact Wildcards" placeholder="Вставьте выражение или откройте TXT-файл" wrap="soft" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+          <textarea id="source" class="code" aria-label="Impact Wildcards expression" placeholder="Paste an expression or open a TXT file" data-i18n="aria-label placeholder" wrap="soft" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
         </div>
       </div>
-      <div class="legend"><span><code class="brace">{ }</code>группа</span><span><code class="pipe">|</code>вариант</span><span><code class="wild">__имя__</code>wildcard</span><span><code class="weight">::</code>вес</span><span><code class="range">$$</code>мультивыбор</span><span><code class="repeat">N#</code>повтор</span><span><code class="comment">#</code>комментарий</span></div>
+      <div class="legend"><span><code class="brace">{ }</code><span data-i18n="text">group</span></span><span><code class="pipe">|</code><span data-i18n="text">option</span></span><span><code class="wild" data-i18n="text">__name__</code>wildcard</span><span><code class="weight">::</code><span data-i18n="text">weight</span></span><span><code class="range">$$</code><span data-i18n="text">multi-select</span></span><span><code class="repeat">N#</code><span data-i18n="text">repeat</span></span><span><code class="comment">#</code><span data-i18n="text">comment</span></span></div>
     </section>
-    <section class="panel" aria-label="Разбор выражения">
-      <nav class="tabs" aria-label="Результаты разбора">
-        <button class="tab" type="button" data-tab="tree" aria-pressed="true">Структура</button>
-        <button class="tab" type="button" data-tab="search" aria-pressed="false" title="Ctrl+F">Поиск</button>
-        <button class="tab" type="button" data-tab="issues" aria-pressed="false">Диагностика<sup id="issue-count"></sup></button>
+    <section class="panel" aria-label="Expression analysis" data-i18n="aria-label">
+      <nav class="tabs" aria-label="Analysis results" data-i18n="aria-label">
+        <button class="tab" type="button" data-tab="tree" aria-pressed="true" data-i18n="text">Structure</button>
+        <button class="tab" type="button" data-tab="search" aria-pressed="false" title="Ctrl+F" data-i18n="text">Search</button>
+        <button class="tab" type="button" data-tab="issues" aria-pressed="false"><span data-i18n="text">Diagnostics</span><sup id="issue-count"></sup></button>
       </nav>
       <div class="panel-tools" id="tree-tools">
-        <button class="button" id="expand" type="button">Развернуть всё</button>
-        <button class="button" id="collapse" type="button">Свернуть всё</button>
+        <button class="button" id="expand" type="button" data-i18n="text">Expand all</button>
+        <button class="button" id="collapse" type="button" data-i18n="text">Collapse all</button>
       </div>
       <div class="panel-tools" id="search-tools" hidden>
         <div class="searchbox">
-          <input id="query" type="search" placeholder="Найти в выражении" aria-label="Найти в выражении" autocomplete="off">
+          <input id="query" type="search" placeholder="Find in expression" aria-label="Find in expression" data-i18n="placeholder aria-label" autocomplete="off">
           <span class="hint" id="matches" role="status"></span>
-          <button class="button" id="previous" type="button" aria-label="Предыдущее совпадение" title="Предыдущее совпадение (Shift+Enter)">↑</button>
-          <button class="button" id="next" type="button" aria-label="Следующее совпадение" title="Следующее совпадение (Enter)">↓</button>
+          <button class="button" id="previous" type="button" aria-label="Previous match" title="Previous match (Shift+Enter)" data-i18n="aria-label title">↑</button>
+          <button class="button" id="next" type="button" aria-label="Next match" title="Next match (Enter)" data-i18n="aria-label title">↓</button>
         </div>
       </div>
-      <div class="results" id="results" aria-label="Результаты"></div>
+      <div class="results" id="results" aria-label="Results" data-i18n="aria-label"></div>
       <div class="detail" id="detail" aria-live="polite"></div>
     </section>
   </div>
@@ -274,7 +281,19 @@ h2 { font-size: 14px; font-weight: 720; }
 <script>
 (() => {
 'use strict';
-const exampleText = `# Вложенные группы и относительные веса
+const examples = {
+  en: `# Nested groups and relative weights
+{3::soft light|1::{moonlight|neon}}, __location/city__
+
+# Pick one or two options and join them with ", "
+{1-2$$, $$fog|rain|wind}
+
+# Repeat a wildcard in the option list
+{2$$ and $$3#__color__}
+
+# Match wildcards by pattern and escape literal braces
+__*/texture__, \\{text\\}`,
+  ru: `# Вложенные группы и относительные веса
 {3::мягкий свет|1::{лунный свет|неон}}, __место/город__
 
 # Выбирает от одного до двух вариантов и соединяет их через «, »
@@ -284,8 +303,102 @@ const exampleText = `# Вложенные группы и относительн
 {2$$ и $$3#__цвет__}
 
 # Поиск wildcard по маске и буквальные фигурные скобки
-__*/фактура__, \\{текст\\}`;
+__*/фактура__, \\{текст\\}`
+};
+const russian = {
+  'Impact Wildcard Inspector': 'Разбор Impact Wildcards',
+  'Highlight, search, and inspect ImpactWildcardProcessor expressions for ComfyUI.': 'Подсветка, поиск и разбор выражений ImpactWildcardProcessor для ComfyUI.',
+  Language: 'Язык',
+  Theme: 'Тема',
+  System: 'Системная',
+  Light: 'Светлая',
+  Dark: 'Тёмная',
+  Example: 'Пример',
+  'Open text file': 'Открыть текстовый файл',
+  Expression: 'Выражение',
+  'Wrap lines': 'Перенос строк',
+  'Impact Wildcards expression': 'Выражение Impact Wildcards',
+  'Paste an expression or open a TXT file': 'Вставьте выражение или откройте TXT-файл',
+  group: 'группа',
+  option: 'вариант',
+  __name__: '__имя__',
+  weight: 'вес',
+  'multi-select': 'мультивыбор',
+  repeat: 'повтор',
+  comment: 'комментарий',
+  'Expression analysis': 'Разбор выражения',
+  'Analysis results': 'Результаты разбора',
+  Structure: 'Структура',
+  Search: 'Поиск',
+  Diagnostics: 'Диагностика',
+  'Expand all': 'Развернуть всё',
+  'Collapse all': 'Свернуть всё',
+  'Find in expression': 'Найти в выражении',
+  'Previous match': 'Предыдущее совпадение',
+  'Previous match (Shift+Enter)': 'Предыдущее совпадение (Shift+Enter)',
+  'Next match': 'Следующее совпадение',
+  'Next match (Enter)': 'Следующее совпадение (Enter)',
+  Results: 'Результаты',
+  'Expected a number or range and up to two $$ markers before the first multi-select option.': 'Перед первым вариантом мультивыбора ожидается число или диапазон и до двух $$.',
+  'Unexpected characters after the number or range in the multi-select prefix.': 'В префиксе мультивыбора есть символы после числа или диапазона.',
+  'Weight is outside the numeric range.': 'Вес выходит за пределы числового диапазона.',
+  'A negative weight may cause a selection error.': 'Отрицательный вес может вызвать ошибку при выборе.',
+  'Expected a numeric weight before ::. Impact treats this fragment as text.': 'Перед :: нет числового веса. Impact оставляет этот фрагмент текстом.',
+  'An empty option produces an empty string.': 'Пустой вариант даёт пустую строку.',
+  'The weights add up to zero. Impact cannot normalize them.': 'Сумма весов равна нулю. Impact не сможет нормализовать веса.',
+  'Closing } has no matching opening {.': 'Закрывающая } без открывающей {.',
+  'This group is missing a closing }.': 'Для этой группы не хватает закрывающей }.',
+  '{count} selected': 'Выделено {count}',
+  Empty: 'Пусто',
+  Pattern: 'Маска',
+  'Option {count}': 'Вариант {count}',
+  'Multi-select': 'Мультивыбор',
+  Group: 'Группа',
+  'Select a result to see its details and jump to it in the expression.': 'Выберите строку в разборе, чтобы увидеть детали и перейти к ней в выражении.',
+  Match: 'Совпадение',
+  'Options in expression': 'Вариантов в тексте',
+  Depth: 'Глубина',
+  'Requested count': 'Запрошено',
+  Separator: 'Разделитель',
+  'Option source': 'Источник вариантов',
+  'Wildcard contents after expansion': 'Содержимое wildcard при раскрытии',
+  Selection: 'Выбор',
+  'One option': 'Один вариант',
+  'Nested syntax': 'Вложенный синтаксис',
+  'Expansion may change the available options.': 'Раскрытие может изменить состав вариантов.',
+  'Expected a closing }': 'Ожидается закрывающая }',
+  Weight: 'Вес',
+  '1 (default)': '1 (по умолчанию)',
+  Probability: 'Вероятность',
+  Key: 'Ключ',
+  Expansion: 'Подстановка',
+  'Matches paths at any depth': 'Поиск по пути на любой глубине',
+  '* matches any sequence of characters': '* сопоставляется с любой последовательностью символов',
+  Repeat: 'Повтор',
+  'Occurrences separated by | ({count})': 'Вхождения, разделённые | ({count})',
+  Values: 'Значения',
+  'From the Impact Pack wildcard library': 'Берутся из библиотеки wildcard в Impact Pack',
+  'Collapse {name}': 'Свернуть: {name}',
+  'Expand {name}': 'Развернуть: {name}',
+  Issue: 'Проверить',
+  Text: 'Текст',
+  Back: 'Назад',
+  Next: 'Дальше',
+  'Groups and wildcard references will appear here.': 'Группы и ссылки на wildcard появятся здесь.',
+  'No matches.': 'Совпадений нет.',
+  'Enter text, a wildcard name, or a piece of syntax.': 'Введите строку, имя wildcard или фрагмент синтаксиса.',
+  'No issues found with groups or modifiers.': 'В исходном тексте не найдено проблем с группами и модификаторами.',
+  'Show {count} more': 'Показать ещё {count}',
+  Characters: 'Символов',
+  Lines: 'Строк',
+  Groups: 'Групп',
+  Wildcards: 'Wildcard',
+  'Issues ({count})': 'Замечаний ({count})',
+  'No issues': 'Без замечаний',
+  'Could not read the file.': 'Не удалось прочитать файл.'
+};
 const $ = id => document.getElementById(id);
+const languagePicker = $('language');
 const source = $('source');
 const paint = $('paint');
 const results = $('results');
@@ -294,13 +407,39 @@ const query = $('query');
 const lineHeight = 24;
 const padding = 14;
 const batchSize = 160;
-const integer = new Intl.NumberFormat('ru');
-const percent = new Intl.NumberFormat('ru', { style: 'percent', maximumFractionDigits: 2 });
+const languageKey = 'impact-wildcard-language';
+const localized = [...document.querySelectorAll('[data-i18n]')].flatMap(item =>
+  item.dataset.i18n.split(' ').map(attribute => ({
+    item,
+    attribute,
+    english: attribute === 'text' ? item.textContent : item.getAttribute(attribute)
+  }))
+);
+let language = 'en';
+let integer;
+let percent;
 const wildcardPattern = /(?:(\p{Nd}+)#)?__([^\s\u001c-\u001f\u0085{}|$:#<>()\[\],]+?)__/uy;
 const commentPattern = /[^\S\n]*#[^\n]*/y;
 const numberPattern = /^-?(?:\p{Nd}*\.?\p{Nd}+|\p{Nd}+\.?)$/u;
 const rangePattern = /^(\p{Nd}+)(?:-(\p{Nd}+))?|^-(\p{Nd}+)/u;
 const decimalDigit = /\p{Nd}/u;
+
+function t(english, values) {
+  const message = (language === 'ru' ? russian[english] : undefined) ?? english;
+  return values ? message.replace(/\{(\w+)\}/g, (_, key) => values[key]) : message;
+}
+
+function applyLanguage(value) {
+  language = value === 'ru' ? 'ru' : 'en';
+  document.documentElement.lang = language;
+  languagePicker.value = language;
+  integer = new Intl.NumberFormat(language);
+  percent = new Intl.NumberFormat(language, { style: 'percent', maximumFractionDigits: 2 });
+  for (const { item, attribute, english } of localized) {
+    if (attribute === 'text') item.textContent = t(english);
+    else item.setAttribute(attribute, t(english));
+  }
+}
 
 function numericValue(value) {
   return Number(value.replace(/\p{Nd}/gu, digit => {
@@ -355,7 +494,7 @@ function parse(text) {
       const prefix = dynamicPrefix ? '' : text.slice(start, markers[0]);
       const match = rangePattern.exec(prefix);
       if (!match || markers.length > 2) {
-        if (!dynamicPrefix) issue(markers[0], markers[0] + 2, 'Перед первым вариантом мультивыбора ожидается число или диапазон и до двух $$.');
+        if (!dynamicPrefix) issue(markers[0], markers[0] + 2, 'Expected a number or range and up to two $$ markers before the first multi-select option.');
       } else {
         const minimum = match[1] ?? '1';
         const maximum = match[3] ?? match[2] ?? minimum;
@@ -363,7 +502,7 @@ function parse(text) {
         for (const marker of markers) token(marker, marker + 2, 'range');
         token(start, start + match[0].length, 'range');
         start = markers.at(-1) + 2;
-        if (match[0] !== prefix) issue(branch.start, markers[0], 'В префиксе мультивыбора есть символы после числа или диапазона.');
+        if (match[0] !== prefix) issue(branch.start, markers[0], 'Unexpected characters after the number or range in the multi-select prefix.');
       }
     }
     branch.contentStart = start;
@@ -376,14 +515,14 @@ function parse(text) {
         branch.weightText = value;
         branch.contentStart = marker + 2;
         token(start + text.slice(start, marker).search(/\S/u), marker + 2, 'weight');
-        if (!Number.isFinite(branch.weight)) issue(start, marker + 2, 'Вес выходит за пределы числового диапазона.');
-        else if (branch.weight < 0) issue(start, marker + 2, 'Отрицательный вес может вызвать ошибку при выборе.');
+        if (!Number.isFinite(branch.weight)) issue(start, marker + 2, 'Weight is outside the numeric range.');
+        else if (branch.weight < 0) issue(start, marker + 2, 'A negative weight may cause a selection error.');
       } else if (value) {
-        issue(marker, marker + 2, 'Перед :: нет числового веса. Impact оставляет этот фрагмент текстом.');
+        issue(marker, marker + 2, 'Expected a numeric weight before ::. Impact treats this fragment as text.');
       }
     }
     if (!branch.children.length && !/\S/u.test(text.slice(branch.contentStart, end))) {
-      issue(branch.start, Math.min(text.length, Math.max(branch.start + 1, end)), 'Пустой вариант даёт пустую строку.');
+      issue(branch.start, Math.min(text.length, Math.max(branch.start + 1, end)), 'An empty option produces an empty string.');
     }
   }
 
@@ -391,7 +530,7 @@ function parse(text) {
     finishOption(group, end);
     group.weightSum = group.children.reduce((sum, branch) => sum + branch.weight, 0);
     if (group.weightSum === 0 && group.children.every(branch => branch.weight === 0)) {
-      issue(group.start, group.start + 1, 'Сумма весов равна нулю. Impact не сможет нормализовать веса.');
+      issue(group.start, group.start + 1, 'The weights add up to zero. Impact cannot normalize them.');
     }
   }
 
@@ -428,7 +567,7 @@ function parse(text) {
         stack.pop();
       } else {
         token(i, i + 1, 'invalid');
-        issue(i, i + 1, 'Закрывающая } без открывающей {.');
+        issue(i, i + 1, 'Closing } has no matching opening {.');
       }
     } else if (char === '|' && group) {
       finishOption(group, i);
@@ -469,7 +608,7 @@ function parse(text) {
     group.end = text.length;
     group.unclosed = true;
     group.brace.kind = 'invalid';
-    issue(group.start, group.start + 1, 'Для этой группы не хватает закрывающей }.');
+    issue(group.start, group.start + 1, 'This group is missing a closing }.');
   }
   tokens.sort((a, b) => a.start - b.start || b.end - a.end);
   let visibleTokens = 0;
@@ -522,6 +661,7 @@ let data = parse('');
 let tab = 'tree';
 let expanded = new Set();
 let selected = null;
+let detailContent = null;
 let matches = [];
 let matchIndex = -1;
 let searchPage = 0;
@@ -545,7 +685,7 @@ function updatePosition() {
   if (source.classList.contains('pending')) return;
   const { selectionStart, selectionEnd } = source;
   const label = location(selectionStart).label;
-  $('position').textContent = selectionStart === selectionEnd ? label : `${label} · ${integer.format(selectionEnd - selectionStart)} выделено`;
+  $('position').textContent = selectionStart === selectionEnd ? label : `${label} · ${t('{count} selected', { count: integer.format(selectionEnd - selectionStart) })}`;
 }
 
 function paintLine(start, end, node, mark) {
@@ -791,54 +931,59 @@ function changeWrap() {
 function sample(item, max = 96) {
   const start = item.contentStart ?? item.start;
   const value = data.text.slice(start, Math.min(item.end, start + max)).replace(/\s+/gu, ' ').trim();
-  return (value || 'Пусто') + (item.end - start > max ? '…' : '');
+  return (value || t('Empty')) + (item.end - start > max ? '…' : '');
 }
 
 function name(item) {
-  if (item.kind === 'wildcard') return item.pattern ? 'Маска' : 'Wildcard';
-  if (item.kind === 'option') return `Вариант ${item.index}`;
-  return item.range ? 'Мультивыбор' : 'Группа';
+  if (item.kind === 'wildcard') return item.pattern ? t('Pattern') : 'Wildcard';
+  if (item.kind === 'option') return t('Option {count}', { count: integer.format(item.index) });
+  return t(item.range ? 'Multi-select' : 'Group');
 }
 
 function showDetail(item) {
+  detailContent = item;
   if (!item) {
-    detail.replaceChildren(element('p', 'hint', 'Выберите строку в разборе, чтобы увидеть детали и перейти к ней в выражении.'));
+    detail.replaceChildren(element('p', 'hint', t('Select a result to see its details and jump to it in the expression.')));
     return;
   }
-  const title = item.kind === 'issue' ? 'Диагностика' : item.kind === 'match' ? 'Совпадение' : name(item);
+  if (typeof item === 'string') {
+    detail.replaceChildren(element('p', '', t(item)));
+    return;
+  }
+  const title = item.kind === 'issue' ? t('Diagnostics') : item.kind === 'match' ? t('Match') : name(item);
   const header = element('div', 'detail-header');
   header.append(element('strong', '', title), element('span', 'position', location(item.start).label));
   const fields = element('dl');
-  const field = (label, value) => fields.append(element('dt', '', label), element('dd', '', value));
+  const field = (label, value) => fields.append(element('dt', '', t(label)), element('dd', '', value));
   detail.replaceChildren(header);
   if (item.kind === 'issue') {
-    detail.append(element('p', '', item.message));
+    detail.append(element('p', '', t(item.message)));
   } else if (item.kind === 'group') {
-    field('Вариантов в тексте', item.children.length);
-    field('Глубина', item.depth);
+    field('Options in expression', integer.format(item.children.length));
+    field('Depth', integer.format(item.depth));
     if (item.range) {
       const { minimum, maximum, separator } = item.range;
-      field('Запрошено', minimum === maximum ? minimum : `${minimum}–${maximum}`);
-      field('Разделитель', JSON.stringify(separator));
+      field('Requested count', minimum === maximum ? minimum : `${minimum}–${maximum}`);
+      field('Separator', JSON.stringify(separator));
       if (item.children.length === 1 && item.children[0].children.some(child => child.kind === 'wildcard')) {
-        field('Источник вариантов', 'Содержимое wildcard при раскрытии');
+        field('Option source', t('Wildcard contents after expansion'));
       }
     } else {
-      field('Выбор', 'Один вариант');
+      field('Selection', t('One option'));
     }
-    if (item.dynamic) field('Вложенный синтаксис', 'Раскрытие может изменить состав вариантов.');
-    if (item.unclosed) field('Диагностика', 'Ожидается закрывающая }');
+    if (item.dynamic) field('Nested syntax', t('Expansion may change the available options.'));
+    if (item.unclosed) field('Diagnostics', t('Expected a closing }'));
   } else if (item.kind === 'option') {
-    field('Вес', item.weightText ?? '1 (по умолчанию)');
+    field('Weight', item.weightText ?? t('1 (default)'));
     const group = item.parent;
     if (!group.range && !group.dynamic && Number.isFinite(group.weightSum) && group.weightSum > 0 && group.children.every(branch => branch.weight >= 0)) {
-      field('Вероятность', percent.format(item.weight / group.weightSum));
+      field('Probability', percent.format(item.weight / group.weightSum));
     }
   } else if (item.kind === 'wildcard') {
-    field(item.pattern ? 'Маска' : 'Ключ', item.key.replaceAll('\\', '/').toLowerCase());
-    if (item.pattern) field('Подстановка', item.key.startsWith('*/') ? 'Поиск по пути на любой глубине' : '* сопоставляется с любой последовательностью символов');
-    if (item.repeat) field('Повтор', `${item.repeat} вхождений, разделённых |`);
-    field('Значения', 'Берутся из библиотеки wildcard в Impact Pack');
+    field(item.pattern ? 'Pattern' : 'Key', item.key.replaceAll('\\', '/').toLowerCase());
+    if (item.pattern) field('Expansion', t(item.key.startsWith('*/') ? 'Matches paths at any depth' : '* matches any sequence of characters'));
+    if (item.repeat) field('Repeat', t('Occurrences separated by | ({count})', { count: item.repeat }));
+    field('Values', t('From the Impact Pack wildcard library'));
   }
   if (fields.childNodes.length) detail.append(fields);
   if (item.end > item.start) {
@@ -859,7 +1004,7 @@ function row(item, depth, label, content, key, index) {
     toggle.type = 'button';
     toggle.dataset.toggle = item.id;
     toggle.setAttribute('aria-expanded', open);
-    toggle.setAttribute('aria-label', `${open ? 'Свернуть' : 'Развернуть'}: ${name(item)}`);
+    toggle.setAttribute('aria-label', t(open ? 'Collapse {name}' : 'Expand {name}', { name: name(item) }));
     line.append(toggle);
   } else {
     line.append(element('span', 'toggle'));
@@ -915,17 +1060,17 @@ function renderResults() {
     more = tab === 'issues' && list.length > limit;
     for (let i = start; i < end; i++) {
       const item = list[i];
-      const content = tab === 'issues' ? item.message : data.text.slice(item.start, item.end);
-      fragment.append(row(item, 0, tab === 'issues' ? 'Проверить' : 'Текст', content, `${tab}-${i}`, i));
+      const content = tab === 'issues' ? t(item.message) : data.text.slice(item.start, item.end);
+      fragment.append(row(item, 0, t(tab === 'issues' ? 'Issue' : 'Text'), content, `${tab}-${i}`, i));
       count++;
     }
     if (tab === 'search' && matches.length > batchSize) {
       const pages = element('div', 'search-pages');
-      const back = element('button', 'button', 'Назад');
+      const back = element('button', 'button', t('Back'));
       back.type = 'button';
       back.dataset.page = searchPage - 1;
       back.disabled = start === 0;
-      const forward = element('button', 'button', 'Дальше');
+      const forward = element('button', 'button', t('Next'));
       forward.type = 'button';
       forward.dataset.page = searchPage + 1;
       forward.disabled = end === matches.length;
@@ -934,11 +1079,11 @@ function renderResults() {
     }
   }
   if (!count) {
-    const message = { tree: 'Группы и ссылки на wildcard появятся здесь.', search: query.value ? 'Совпадений нет.' : 'Введите строку, имя wildcard или фрагмент синтаксиса.', issues: 'В исходном тексте не найдено проблем с группами и модификаторами.' };
-    fragment.append(element('p', 'empty', message[tab]));
+    const message = { tree: 'Groups and wildcard references will appear here.', search: query.value ? 'No matches.' : 'Enter text, a wildcard name, or a piece of syntax.', issues: 'No issues found with groups or modifiers.' };
+    fragment.append(element('p', 'empty', t(message[tab])));
   }
   if (more) {
-    const button = element('button', 'button more', `Показать ещё ${batchSize}`);
+    const button = element('button', 'button more', t('Show {count} more', { count: integer.format(batchSize) }));
     button.type = 'button';
     button.dataset.more = '';
     fragment.append(button);
@@ -1025,6 +1170,20 @@ function stepMatch(step) {
   }
 }
 
+function renderSummary() {
+  const summary = document.createDocumentFragment();
+  for (const [label, value] of [['Characters', data.text.length], ['Lines', data.lines.length], ['Groups', data.groups], ['Wildcards', data.references], ['Depth', data.maxDepth]]) {
+    const item = element('span', '', `${t(label)} `);
+    item.append(element('strong', '', integer.format(value)));
+    summary.append(item);
+  }
+  const count = data.issues.length;
+  const issueText = count ? t('Issues ({count})', { count: integer.format(count) }) : t('No issues');
+  summary.append(element('strong', `issues${count ? ' has-issues' : ''}`, issueText));
+  $('summary').replaceChildren(summary);
+  $('issue-count').textContent = count ? integer.format(count) : '';
+}
+
 function analyze(reset) {
   const previous = data;
   data = parse(source.value);
@@ -1050,16 +1209,7 @@ function analyze(reset) {
     expanded = new Set(data.nodes.filter(item => item.children.length && starts.has(`${item.kind}-${item.start}`)).map(item => item.id));
   }
   selected = null;
-  const summary = document.createDocumentFragment();
-  for (const [label, value] of [['Символов', data.text.length], ['Строк', data.lines.length], ['Групп', data.groups], ['Wildcard', data.references], ['Глубина', data.maxDepth]]) {
-    const item = element('span', '', `${label} `);
-    item.append(element('strong', '', integer.format(value)));
-    summary.append(item);
-  }
-  const count = data.issues.length;
-  summary.append(element('strong', `issues${count ? ' has-issues' : ''}`, count ? `Замечаний: ${integer.format(count)}` : 'Без замечаний'));
-  $('summary').replaceChildren(summary);
-  $('issue-count').textContent = count ? integer.format(count) : '';
+  renderSummary();
   findMatches();
   showDetail(null);
   renderResults();
@@ -1120,9 +1270,21 @@ new ResizeObserver(() => {
   schedulePaint();
 }).observe(source);
 $('wrap').addEventListener('click', changeWrap);
+languagePicker.addEventListener('change', () => {
+  applyLanguage(languagePicker.value);
+  try {
+    if (language === 'en') localStorage.removeItem(languageKey);
+    else localStorage.setItem(languageKey, language);
+  } catch {}
+  renderSummary();
+  updateMatches();
+  renderResults();
+  showDetail(detailContent);
+  updatePosition();
+});
 $('example').addEventListener('click', () => {
   loadNumber++;
-  loadText(exampleText);
+  loadText(examples[language]);
 });
 $('open').addEventListener('click', () => $('file').click());
 $('file').addEventListener('change', async event => {
@@ -1134,7 +1296,7 @@ $('file').addEventListener('change', async event => {
     const text = await file.text();
     if (id === loadNumber) loadText(text);
   } catch {
-    if (id === loadNumber) detail.replaceChildren(element('p', '', 'Не удалось прочитать файл.'));
+    if (id === loadNumber) showDetail('Could not read the file.');
   }
 });
 for (const button of document.querySelectorAll('[data-tab]')) button.addEventListener('click', () => {
@@ -1219,7 +1381,12 @@ document.addEventListener('keydown', event => {
     query.select();
   }
 });
-loadText(exampleText);
+let savedLanguage;
+try {
+  savedLanguage = localStorage.getItem(languageKey);
+} catch {}
+applyLanguage(savedLanguage);
+loadText(examples[language]);
 })();
 </script>
 </body>

@@ -1,9 +1,13 @@
-# Разбор Impact Wildcards
+# Impact Wildcard Inspector
 
-[Открыть на GitHub Pages](https://kauri-off.github.io/impact-wildcard-inspector/)
+English · [Русский](README.ru.md)
 
-Редактор выражений `ImpactWildcardProcessor` для ComfyUI. Подсвечивает синтаксис, показывает дерево вложенных групп и помогает переходить к совпадениям поиска и замечаниям диагностики.
+[Open on GitHub Pages](https://kauri-off.github.io/impact-wildcard-inspector/)
 
-Вставьте выражение или выберите текстовый файл. `Ctrl+F` открывает поиск по выражению. Перенос строк можно отключить в панели редактора. Тема по умолчанию следует настройкам браузера, а выбранная вручную тема сохраняется в нём.
+An editor for ComfyUI `ImpactWildcardProcessor` expressions. It highlights syntax, shows nested groups as a tree, and lets you jump to search matches and diagnostics.
 
-Для работы офлайн скачайте `index.html` и откройте его в браузере. Текст анализируется в браузере. Фактические подстановки выполняет [Impact Pack](https://github.com/ltdrdata/ComfyUI-Impact-Pack).
+Paste an expression or open a text file. Press `Ctrl+F` to search within the expression. Use **Wrap lines** in the editor toolbar to toggle line wrapping. The theme follows the browser setting by default.
+
+The interface defaults to English. Choose **Русский** in the **Language** menu to switch to Russian. The browser remembers your language and theme preferences.
+
+For offline use, download `index.html` and open it in your browser. The browser analyzes the text. [Impact Pack](https://github.com/ltdrdata/ComfyUI-Impact-Pack) performs the wildcard substitutions.
